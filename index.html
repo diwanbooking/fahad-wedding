@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14110d">
+<title>سجّل تهنئتك للعريس</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  /* ============ الإعدادات اللونية ============ */
+  :root{
+    --bg:#14110d; --bg2:#1e1a14; --gold:#c9a45c; --gold2:#e8cf96;
+    --text:#f4ede0; --muted:#a89a80; --red:#d64545; --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Tajawal',sans-serif;overflow:hidden}
+  body{background:radial-gradient(ellipse at top,#2a2318 0%,var(--bg) 65%)}
+  .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+  .screen.active{display:flex}
+  .ornament{color:var(--gold);font-size:28px;letter-spacing:12px;opacity:.8}
+  h1{font-family:'Amiri',serif;font-size:clamp(34px,7vw,64px);color:var(--gold2);line-height:1.3;margin:12px 0}
+  h2{font-family:'Amiri',serif;font-size:clamp(26px,5vw,42px);color:var(--gold2);margin-bottom:10px}
+  p.sub{color:var(--muted);font-size:clamp(16px,2.6vw,22px);margin-bottom:28px}
+  .btn{border:none;cursor:pointer;font-family:'Tajawal';font-weight:700;border-radius:999px;
+       padding:18px 44px;font-size:clamp(18px,2.8vw,24px);transition:transform .15s}
+  .btn:active{transform:scale(.96)}
+  .btn-gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#2a1f0c;box-shadow:0 8px 30px rgba(201,164,92,.35)}
+  .btn-ghost{background:transparent;color:var(--gold2);border:2px solid var(--gold)}
+  .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  input.name{width:min(420px,90vw);padding:16px 20px;border-radius:var(--radius);border:1.5px solid #4a3f2c;
+       background:var(--bg2);color:var(--text);font-family:'Tajawal';font-size:20px;text-align:center;margin-bottom:22px;outline:none}
+  input.name:focus{border-color:var(--gold)}
+
+  /* ============ شاشة الكاميرا ============ */
+  #cam{padding:0;background:#000}
+  #preview,#playback{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+  #preview{transform:scaleX(-1)}
+  .cam-ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:22px;
+          background:linear-gradient(to bottom,rgba(0,0,0,.55),transparent 25%,transparent 70%,rgba(0,0,0,.7))}
+  .cam-top{color:var(--gold2);font-family:'Amiri';font-size:clamp(20px,3.5vw,30px)}
+  .timer{font-size:22px;font-weight:700;display:none;align-items:center;gap:8px;color:#fff}
+  .timer .dot{width:12px;height:12px;border-radius:50%;background:var(--red);animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.2}}
+  .bar{width:min(520px,85vw);height:6px;background:rgba(255,255,255,.25);border-radius:9px;overflow:hidden;margin-bottom:18px;display:none}
+  .bar i{display:block;height:100%;width:0;background:var(--gold2)}
+  .rec-btn{width:92px;height:92px;border-radius:50%;border:5px solid #fff;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .rec-btn span{width:66px;height:66px;border-radius:50%;background:var(--red);transition:all .2s}
+  .rec-btn.recording span{width:36px;height:36px;border-radius:8px}
+  .hint{color:#fff;margin-top:10px;font-size:17px;opacity:.9}
+  #countdown{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:180px;font-weight:700;color:var(--gold2);
+             text-shadow:0 0 40px rgba(0,0,0,.6);background:rgba(0,0,0,.25)}
+  .close-x{position:absolute;top:18px;left:18px;width:48px;height:48px;border-radius:50%;border:none;background:rgba(0,0,0,.5);color:#fff;font-size:24px;cursor:pointer;z-index:5}
+
+  /* ============ المراجعة ============ */
+  #review{padding:0;background:#000}
+  .review-ui{position:absolute;bottom:0;left:0;right:0;padding:24px;background:linear-gradient(transparent,rgba(0,0,0,.85));display:flex;flex-direction:column;align-items:center;gap:14px}
+
+  /* ============ الإرسال ============ */
+  .spinner{width:70px;height:70px;border:5px solid #3a3122;border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;margin-bottom:22px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .progress-txt{color:var(--muted);font-size:18px}
+  .check{font-size:90px;color:var(--gold2);margin-bottom:10px}
+  .pending-badge{position:fixed;bottom:12px;left:12px;background:rgba(201,164,92,.15);color:var(--gold2);border:1px solid var(--gold);
+                 padding:6px 14px;border-radius:999px;font-size:14px;display:none;z-index:50}
+
+  /* ============ صفحة العريس ============ */
+  #admin{justify-content:flex-start;overflow-y:auto;padding:24px 16px 60px}
+  .admin-head{width:100%;max-width:1100px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+  .grid{width:100%;max-width:1100px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+  .card{background:var(--bg2);border:1px solid #3a3122;border-radius:var(--radius);overflow:hidden;text-align:right}
+  .card video{width:100%;aspect-ratio:9/12;object-fit:cover;background:#000;display:block}
+  .card .meta{padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .card .who{font-weight:700;color:var(--gold2)}
+  .card .when{font-size:13px;color:var(--muted)}
+  .small-btn{background:transparent;border:1px solid var(--gold);color:var(--gold2);border-radius:10px;padding:8px 12px;font-family:'Tajawal';cursor:pointer;font-size:14px}
+  #qrBox{background:#fff;padding:14px;border-radius:14px;display:inline-block}
+  .qr-wrap{display:none;flex-direction:column;align-items:center;gap:10px;margin-bottom:22px}
+  .err{color:#ff8a8a;margin-top:12px;min-height:22px}
+</style>
+</head>
+<body>
+
+<!-- ============ 1) شاشة البداية ============ -->
+<section id="start" class="screen active">
+  <div class="ornament">✦ ✦ ✦</div>
+  <p class="sub" style="margin-bottom:0">سجّل تهنئتك للعريس</p>
+  <h1 id="title"></h1>
+  <p class="sub">رسالة فيديو قصيرة (30 ثانية) تبقى ذكرى للعريس</p>
+  <input class="name" id="guestName" placeholder="اسمك (اختياري)" maxlength="40" autocomplete="off">
+  <button class="btn btn-gold" onclick="openCamera()">🎥 ابدأ التسجيل</button>
+  <p class="err" id="startErr"></p>
+</section>
+
+<!-- ============ 2) الكاميرا ============ -->
+<section id="cam" class="screen">
+  <video id="preview" autoplay playsinline muted></video>
+  <button class="close-x" onclick="cancelAll()">✕</button>
+  <div class="cam-ui">
+    <div class="cam-top" id="camTitle"></div>
+    <div style="display:flex;flex-direction:column;align-items:center">
+      <div class="timer" id="timer"><span class="dot"></span><span id="timerTxt">0:30</span></div>
+      <div class="bar" id="bar"><i id="barFill"></i></div>
+      <button class="rec-btn" id="recBtn" onclick="toggleRec()"><span></span></button>
+      <div class="hint" id="recHint">اضغط للبدء</div>
+    </div>
+  </div>
+  <div id="countdown"></div>
+</section>
+
+<!-- ============ 3) المراجعة ============ -->
+<section id="review" class="screen">
+  <video id="playback" playsinline controls></video>
+  <div class="review-ui">
+    <div class="row">
+      <button class="btn btn-gold" onclick="sendVideo()">إرسال التهنئة ✓</button>
+      <button class="btn btn-ghost" onclick="retake()">إعادة التسجيل</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4) جارِ الإرسال ============ -->
+<section id="sending" class="screen">
+  <div class="spinner"></div>
+  <h2>جارِ إرسال تهنئتك...</h2>
+  <p class="progress-txt">لحظات من فضلك</p>
+</section>
+
+<!-- ============ 5) تم ============ -->
+<section id="done" class="screen">
+  <div class="check">♥</div>
+  <h1>شكراً لك</h1>
+  <p class="sub" id="doneMsg">وصلت تهنئتك للعريس، جزاك الله خيراً</p>
+  <button class="btn btn-ghost" onclick="resetToStart()">تهنئة جديدة</button>
+</section>
+
+<!-- ============ صفحة العريس (?admin) ============ -->
+<section id="admin" class="screen">
+  <div id="adminLogin" style="margin-top:12vh;display:flex;flex-direction:column;align-items:center">
+    <div class="ornament">✦ ✦ ✦</div>
+    <h2>تهاني العريس فهد</h2>
+    <p class="sub">أدخل الرقم السري</p>
+    <input class="name" id="adminPass" type="password" inputmode="numeric" placeholder="••••">
+    <button class="btn btn-gold" onclick="adminLogin()">دخول</button>
+    <p class="err" id="adminErr"></p>
+  </div>
+  <div id="adminPanel" style="display:none;width:100%;flex-direction:column;align-items:center">
+    <div class="admin-head">
+      <h2 style="margin:0">التهاني (<span id="count">0</span>)</h2>
+      <div class="row">
+        <button class="small-btn" onclick="toggleQR()">📱 باركود الصفحة</button>
+        <button class="small-btn" onclick="loadGreetings()">↻ تحديث</button>
+        <button class="small-btn" onclick="downloadAll()">⬇ تحميل الكل</button>
+      </div>
+    </div>
+    <div class="qr-wrap" id="qrWrap">
+      <div id="qrBox"></div>
+      <div class="progress-txt" id="qrUrl" style="direction:ltr"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<div class="pending-badge" id="pendingBadge"></div>
+
+<script>
+/* =========================================================
+   الإعدادات — عدّل هذه القيم فقط
+   ========================================================= */
+const CONFIG = {
+  GROOM_NAME:   'فهد ابراهيم محمد التويجري',  // الاسم الكامل (يظهر في شاشة البداية)
+  GROOM_SHORT:  'فهد',                        // الاسم المختصر (يظهر في باقي الشاشات)
+  SUPABASE_URL: 'https://imgqhbuqgyixxlbgkrfo.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_NyFTZ4mBI1-n4tuUowJ84A_38wMqXhB',
+  BUCKET:       'greetings',
+  MAX_SECONDS:  30,
+  VIDEO_BITRATE: 1200000,                    // ~5MB لكل 30 ثانية
+  AUTO_RESET_SECONDS: 8                      // العودة التلقائية لشاشة البداية (وضع الشاشة)
+};
+/* ========================================================= */
+
+const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+const params = new URLSearchParams(location.search);
+const IS_KIOSK = params.has('kiosk');   // للشاشة في المدخل: index.html?kiosk
+const IS_ADMIN = params.has('admin');   // لصفحة العريس:    index.html?admin
+
+let stream = null, recorder = null, chunks = [], recordedBlob = null, mimeType = '';
+let recTimer = null, recStart = 0, isRecording = false, resetTimer = null;
+
+const $ = id => document.getElementById(id);
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+/* ---------- البداية ---------- */
+document.title = 'سجّل تهنئتك للعريس ' + CONFIG.GROOM_SHORT;
+$('title').textContent = CONFIG.GROOM_NAME;
+$('camTitle').textContent = 'تهنئة للعريس ' + CONFIG.GROOM_SHORT;
+if (IS_ADMIN) show('admin');
+
+function pickMime(){
+  const types = ['video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp8,opus','video/webm'];
+  for (const t of types) if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
+  return '';
+}
+
+async function openCamera(){
+  $('startErr').textContent = '';
+  try{
+    if (!stream || !stream.active){
+      stream = await navigator.mediaDevices.getUserMedia({
+        video:{ facingMode:'user', width:{ideal:1280}, height:{ideal:720} },
+        audio:{ echoCancellation:true, noiseSuppression:true }
+      });
+    }
+    $('preview').srcObject = stream;
+    resetRecUI();
+    show('cam');
+  }catch(e){
+    $('startErr').textContent = 'تعذّر فتح الكاميرا — تأكد من السماح بالكاميرا والمايك من إعدادات المتصفح';
+  }
+}
+
+function resetRecUI(){
+  isRecording = false;
+  $('recBtn').classList.remove('recording');
+  $('recBtn').style.visibility = 'visible';
+  $('recHint').textContent = 'اضغط للبدء';
+  $('timer').style.display = 'none';
+  $('bar').style.display = 'none';
+  $('barFill').style.width = '0';
+}
+
+/* ---------- التسجيل ---------- */
+function toggleRec(){ isRecording ? stopRec() : countdownThenRecord(); }
+
+function countdownThenRecord(){
+  $('recBtn').style.visibility = 'hidden';
+  $('recHint').textContent = 'استعد...';
+  const cd = $('countdown'); let n = 3;
+  cd.style.display = 'flex'; cd.textContent = n;
+  const iv = setInterval(() => {
+    n--;
+    if (n > 0) cd.textContent = n;
+    else { clearInterval(iv); cd.style.display = 'none'; startRec(); }
+  }, 1000);
+}
+
+function startRec(){
+  chunks = []; mimeType = pickMime();
+  const opts = { videoBitsPerSecond: CONFIG.VIDEO_BITRATE, audioBitsPerSecond: 96000 };
+  if (mimeType) opts.mimeType = mimeType;
+  try { recorder = new MediaRecorder(stream, opts); }
+  catch(e){ recorder = new MediaRecorder(stream); }
+  mimeType = recorder.mimeType || mimeType || 'video/webm';
+  recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  recorder.onstop = onRecStop;
+  recorder.start(1000);
+  isRecording = true; recStart = Date.now();
+  $('recBtn').style.visibility = 'visible';
+  $('recBtn').classList.add('recording');
+  $('recHint').textContent = 'اضغط للإيقاف';
+  $('timer').style.display = 'flex';
+  $('bar').style.display = 'block';
+  tick();
+  recTimer = setInterval(tick, 200);
+}
+
+function tick(){
+  const el = (Date.now() - recStart) / 1000;
+  const left = Math.max(0, Math.ceil(CONFIG.MAX_SECONDS - el));
+  $('timerTxt').textContent = '0:' + String(left).padStart(2,'0');
+  $('barFill').style.width = Math.min(100, el / CONFIG.MAX_SECONDS * 100) + '%';
+  if (el >= CONFIG.MAX_SECONDS) stopRec();
+}
+
+function stopRec(){
+  if (!isRecording) return;
+  if (Date.now() - recStart < 2000) return; // أقل مدة ثانيتين
+  isRecording = false;
+  clearInterval(recTimer);
+  recorder.stop();
+}
+
+function onRecStop(){
+  recordedBlob = new Blob(chunks, { type: mimeType.split(';')[0] });
+  const pb = $('playback');
+  pb.src = URL.createObjectURL(recordedBlob);
+  show('review');
+  pb.play().catch(()=>{});
+}
+
+function retake(){
+  $('playback').pause();
+  URL.revokeObjectURL($('playback').src);
+  openCamera();
+}
+
+function cancelAll(){
+  if (isRecording){ isRecording = false; clearInterval(recTimer); recorder.onstop = null; recorder.stop(); }
+  resetToStart();
+}
+
+/* ---------- الإرسال ---------- */
+async function sendVideo(){
+  $('playback').pause();
+  show('sending');
+  const item = {
+    id: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)),
+    name: $('guestName').value.trim() || null,
+    blob: recordedBlob,
+    type: recordedBlob.type,
+    created: Date.now()
+  };
+  try{
+    await uploadItem(item);
+    $('doneMsg').textContent = 'وصلت تهنئتك للعريس ' + CONFIG.GROOM_SHORT + '، جزاك الله خيراً';
+  }catch(e){
+    // لا يوجد نت؟ نحفظها على الجهاز وترفع تلقائياً لاحقاً
+    await queueAdd(item);
+    $('doneMsg').textContent = 'تم حفظ تهنئتك، وسيتم إرسالها تلقائياً عند توفر الإنترنت';
+    updatePendingBadge();
+  }
+  show('done');
+  if (!IS_KIOSK) stopStream();
+  clearTimeout(resetTimer);
+  resetTimer = setTimeout(resetToStart, CONFIG.AUTO_RESET_SECONDS * 1000);
+}
+
+async function uploadItem(item){
+  const ext = item.type.includes('mp4') ? 'mp4' : 'webm';
+  const path = `${item.id}.${ext}`;
+  const up = await sb.storage.from(CONFIG.BUCKET).upload(path, item.blob, { contentType: item.type, upsert: false });
+  // إذا كان الملف مرفوعاً سابقاً (إعادة محاولة) نكمل عادي
+  if (up.error && !/exist|duplicate/i.test(up.error.message || '')) throw up.error;
+  const ins = await sb.from('greetings').insert({ id: item.id, name: item.name, path });
+  if (ins.error && ins.error.code !== '23505') throw ins.error; // 23505 = مكرر (رفعت سابقاً)
+}
+
+function stopStream(){
+  if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+}
+
+function resetToStart(){
+  clearTimeout(resetTimer);
+  $('guestName').value = '';
+  recordedBlob = null;
+  if (!IS_KIOSK) stopStream();
+  show('start');
+}
+
+/* ---------- طابور بدون إنترنت (IndexedDB) ---------- */
+function db(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('greetings-queue', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('q', { keyPath: 'id' });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function queueAdd(item){ const d = await db(); return new Promise(r => { const t = d.transaction('q','readwrite'); t.objectStore('q').put(item); t.oncomplete = r; }); }
+async function queueAll(){ const d = await db(); return new Promise(r => { const q = d.transaction('q').objectStore('q').getAll(); q.onsuccess = () => r(q.result || []); }); }
+async function queueDel(id){ const d = await db(); return new Promise(r => { const t = d.transaction('q','readwrite'); t.objectStore('q').delete(id); t.oncomplete = r; }); }
+
+let flushing = false;
+async function flushQueue(){
+  if (flushing || IS_ADMIN) return; flushing = true;
+  try{
+    for (const item of await queueAll()){
+      try { await uploadItem(item); await queueDel(item.id); } catch(e){ break; }
+    }
+  } finally { flushing = false; updatePendingBadge(); }
+}
+async function updatePendingBadge(){
+  if (IS_ADMIN) return;
+  const n = (await queueAll()).length;
+  $('pendingBadge').style.display = n ? 'block' : 'none';
+  $('pendingBadge').textContent = `⏳ ${n} بانتظار الإرسال`;
+}
+window.addEventListener('online', flushQueue);
+setInterval(flushQueue, 20000);
+flushQueue();
+
+/* ---------- صفحة العريس ---------- */
+let adminPassword = '', greetings = [];
+
+async function adminLogin(){
+  adminPassword = $('adminPass').value.trim();
+  $('adminErr').textContent = '';
+  const ok = await loadGreetings();
+  if (ok){ $('adminLogin').style.display = 'none'; $('adminPanel').style.display = 'flex'; }
+}
+$('adminPass').addEventListener('keydown', e => { if (e.key === 'Enter') adminLogin(); });
+
+async function loadGreetings(){
+  const { data, error } = await sb.rpc('list_greetings', { p: adminPassword });
+  if (error){ $('adminErr').textContent = 'خطأ في الاتصال: ' + error.message; return false; }
+  if (!data || (data.length === 0 && !(await checkPass()))){ $('adminErr').textContent = 'الرقم السري غير صحيح'; return false; }
+  greetings = data;
+  $('count').textContent = data.length;
+  $('grid').innerHTML = data.map((g, i) => {
+    const url = sb.storage.from(CONFIG.BUCKET).getPublicUrl(g.path).data.publicUrl;
+    const d = new Date(g.created_at);
+    const when = d.toLocaleString('ar-SA', { hour:'numeric', minute:'2-digit', day:'numeric', month:'short' });
+    return `<div class="card">
+      <video src="${url}#t=0.1" controls playsinline preload="metadata"></video>
+      <div class="meta">
+        <div><div class="who">${esc(g.name || 'ضيف')}</div><div class="when">${when}</div></div>
+        <button class="small-btn" onclick="downloadOne(${i})">⬇ تحميل</button>
+      </div></div>`;
+  }).join('') || '<p class="sub">لا توجد تهاني بعد</p>';
+  return true;
+}
+async function checkPass(){
+  const { data } = await sb.rpc('check_pass', { p: adminPassword });
+  return data === true;
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function downloadOne(i){
+  const g = greetings[i];
+  const url = sb.storage.from(CONFIG.BUCKET).getPublicUrl(g.path).data.publicUrl;
+  const blob = await (await fetch(url)).blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${String(i+1).padStart(3,'0')}-${(g.name || 'ضيف').replace(/[^\p{L}\p{N} _-]/gu,'')}.${g.path.split('.').pop()}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+async function downloadAll(){
+  for (let i = 0; i < greetings.length; i++){ await downloadOne(i); await new Promise(r => setTimeout(r, 700)); }
+}
+
+let qrMade = false;
+function toggleQR(){
+  const w = $('qrWrap');
+  const visible = w.style.display === 'flex';
+  w.style.display = visible ? 'none' : 'flex';
+  if (!qrMade){
+    const url = location.origin + location.pathname;
+    new QRCode($('qrBox'), { text: url, width: 220, height: 220 });
+    $('qrUrl').textContent = url; qrMade = true;
+  }
+}
+</script>
+</body>
+</html>
