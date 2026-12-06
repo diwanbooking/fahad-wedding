@@ -293,11 +293,6 @@ async function buildOverlay(){
   g.addColorStop(0,'rgba(20,17,13,0)'); g.addColorStop(1,'rgba(20,17,13,.6)');
   x.fillStyle = g; x.fillRect(0,H-170*k,W,170*k);
 
-  // إطار برونزي
-  x.strokeStyle = 'rgba(201,164,110,.9)'; x.lineWidth = 3*k;
-  x.strokeRect(22*k,22*k,W-44*k,H-44*k);
-  x.strokeStyle = 'rgba(201,164,110,.45)'; x.lineWidth = 1.5*k;
-  x.strokeRect(32*k,32*k,W-64*k,H-64*k);
 
   // صورة العريس في دائرة (أعلى اليمين)
   const r = 72*k, cx = W - 56*k - r, cy = 68*k + r;
