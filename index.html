@@ -224,7 +224,7 @@ const CONFIG = {
   SUPABASE_KEY: 'sb_publishable_NyFTZ4mBI1-n4tuUowJ84A_38wMqXhB',
   BUCKET:       'greetings',
   MAX_SECONDS:  30,
-  VIDEO_BITRATE: 1200000,                    // ~5MB لكل 30 ثانية
+  VIDEO_BITRATE: 1800000,                    // ~7MB لكل 30 ثانية
   AUTO_RESET_SECONDS: 8                      // العودة التلقائية لشاشة البداية
 };
 /* ========================================================= */
@@ -258,64 +258,86 @@ const GROOM_IMG = 'groom.jpg';   // ارفع الصورة بهذا الاسم ب
 document.querySelector('.arch .img').style.backgroundImage = 'url(' + GROOM_IMG + ')';
 
 /* ---------- فلتر الكاميرا (يظهر ويُسجَّل مع الفيديو) ---------- */
-const W = 720, H = 1280;
-let overlay = null, rafId = null;
+let W = 720, H = 1280;          // تتغير حسب دقة الكاميرا الفعلية
+let overlay = null, overlayKey = '', rafId = null;
 const groomPic = new Image(); groomPic.src = GROOM_IMG;
 
 function fitFont(ctx, text, family, weight, size, maxW){
-  do { ctx.font = `${weight} ${size}px ${family}`; size -= 2; } while (ctx.measureText(text).width > maxW && size > 14);
+  do { ctx.font = `${weight} ${size}px ${family}`; size -= 2; } while (ctx.measureText(text).width > maxW && size > 12);
 }
+function picReady(){ return groomPic.complete && groomPic.naturalWidth > 0; }
 
 async function buildOverlay(){
   try { await Promise.all([
     document.fonts.load("40px 'Aref Ruqaa'"), document.fonts.load("bold 40px 'Amiri'"),
     document.fonts.load("24px 'IBM Plex Sans Arabic'")]); } catch(e){}
-  if (!groomPic.complete) await new Promise(r => { groomPic.onload = r; groomPic.onerror = r; });
+  if (!picReady()) await new Promise(r => { groomPic.onload = r; groomPic.onerror = r; setTimeout(r, 4000); });
+  const key = W + 'x' + H + ':' + picReady();
+  if (overlay && overlayKey === key) return;
+  const k = Math.min(W, H) / 720;            // مقياس التصميم
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
   x.direction = 'rtl';
 
   // تظليل علوي وسفلي
-  let g = x.createLinearGradient(0,0,0,330);
+  let g = x.createLinearGradient(0,0,0,330*k);
   g.addColorStop(0,'rgba(20,17,13,.72)'); g.addColorStop(1,'rgba(20,17,13,0)');
-  x.fillStyle = g; x.fillRect(0,0,W,330);
-  g = x.createLinearGradient(0,H-170,0,H);
+  x.fillStyle = g; x.fillRect(0,0,W,330*k);
+  g = x.createLinearGradient(0,H-170*k,0,H);
   g.addColorStop(0,'rgba(20,17,13,0)'); g.addColorStop(1,'rgba(20,17,13,.6)');
-  x.fillStyle = g; x.fillRect(0,H-170,W,170);
+  x.fillStyle = g; x.fillRect(0,H-170*k,W,170*k);
 
   // إطار برونزي
-  x.strokeStyle = 'rgba(201,164,110,.9)'; x.lineWidth = 3;
-  x.strokeRect(22,22,W-44,H-44);
-  x.strokeStyle = 'rgba(201,164,110,.45)'; x.lineWidth = 1.5;
-  x.strokeRect(32,32,W-64,H-64);
+  x.strokeStyle = 'rgba(201,164,110,.9)'; x.lineWidth = 3*k;
+  x.strokeRect(22*k,22*k,W-44*k,H-44*k);
+  x.strokeStyle = 'rgba(201,164,110,.45)'; x.lineWidth = 1.5*k;
+  x.strokeRect(32*k,32*k,W-64*k,H-64*k);
 
   // صورة العريس في دائرة (أعلى اليمين)
-  const cx = W-128, cy = 140, r = 72;
-  x.save(); x.beginPath(); x.arc(cx,cy,r,0,Math.PI*2); x.clip();
-  const iw = groomPic.naturalWidth || 900, ih = groomPic.naturalHeight || 1400;
-  const s = iw*0.42, sx = iw*0.51 - s/2, sy = ih*0.31 - s/2;
-  try { x.drawImage(groomPic, sx, sy, s, s, cx-r, cy-r, r*2, r*2); } catch(e){}
-  x.restore();
-  x.beginPath(); x.arc(cx,cy,r+4,0,Math.PI*2); x.strokeStyle = '#c9a46e'; x.lineWidth = 5; x.stroke();
+  const r = 72*k, cx = W - 56*k - r, cy = 68*k + r;
+  if (picReady()){
+    x.save(); x.beginPath(); x.arc(cx,cy,r,0,Math.PI*2); x.clip();
+    const iw = groomPic.naturalWidth, ih = groomPic.naturalHeight;
+    const s = Math.min(iw, ih)*0.42, sx = iw*0.51 - s/2, sy = ih*0.31 - s/2;
+    x.drawImage(groomPic, sx, sy, s, s, cx-r, cy-r, r*2, r*2);
+    x.restore();
+  }
+  x.beginPath(); x.arc(cx,cy,r+4*k,0,Math.PI*2); x.strokeStyle = '#c9a46e'; x.lineWidth = 5*k; x.stroke();
 
   // النصوص بجانب الصورة
-  const tx = cx - r - 26, maxW = tx - 50;
+  const tx = cx - r - 26*k, maxW = tx - 50*k;
   x.textAlign = 'right'; x.textBaseline = 'alphabetic';
-  x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 8;
-  x.fillStyle = '#e8cf96'; fitFont(x, 'تهنئة للعريس', "'Aref Ruqaa', serif", 'normal', 40, maxW);
-  x.fillText('تهنئة للعريس', tx, 112);
-  x.fillStyle = '#ffffff'; fitFont(x, CONFIG.GROOM_NAME, "'Amiri', serif", 'bold', 42, maxW);
-  x.fillText(CONFIG.GROOM_NAME, tx, 166);
-  x.fillStyle = 'rgba(255,255,255,.85)'; fitFont(x, CONFIG.DATE_TEXT, "'IBM Plex Sans Arabic', sans-serif", 'normal', 24, maxW);
-  x.fillText(CONFIG.DATE_TEXT, tx, 208);
+  x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 8*k;
+  x.fillStyle = '#e8cf96'; fitFont(x, 'تهنئة للعريس', "'Aref Ruqaa', serif", 'normal', Math.round(40*k), maxW);
+  x.fillText('تهنئة للعريس', tx, cy - 28*k);
+  x.fillStyle = '#ffffff'; fitFont(x, CONFIG.GROOM_NAME, "'Amiri', serif", 'bold', Math.round(42*k), maxW);
+  x.fillText(CONFIG.GROOM_NAME, tx, cy + 26*k);
+  x.fillStyle = 'rgba(255,255,255,.85)'; fitFont(x, CONFIG.DATE_TEXT, "'IBM Plex Sans Arabic', sans-serif", 'normal', Math.round(24*k), maxW);
+  x.fillText(CONFIG.DATE_TEXT, tx, cy + 68*k);
 
   // الدعاء أسفل الفيديو
   x.textAlign = 'center'; x.fillStyle = '#e8cf96';
-  fitFont(x, 'بارك الله لهما وبارك عليهما وجمع بينهما في خير', "'Aref Ruqaa', serif", 'normal', 30, W-110);
-  x.fillText('بارك الله لهما وبارك عليهما وجمع بينهما في خير', W/2, H-62);
-  overlay = c;
+  const dua = 'بارك الله لهما وبارك عليهما وجمع بينهما في خير';
+  fitFont(x, dua, "'Aref Ruqaa', serif", 'normal', Math.round(30*k), W-110*k);
+  x.fillText(dua, W/2, H-62*k);
+  overlay = c; overlayKey = key;
 }
 buildOverlay();
+
+// ضبط مقاس اللوحة على دقة الكاميرا الحقيقية (بدون قص أو تكبير)
+async function fitStageToCamera(){
+  const v = $('preview');
+  for (let i = 0; i < 40 && !v.videoWidth; i++) await new Promise(r => setTimeout(r, 50));
+  const vw = v.videoWidth || 720, vh = v.videoHeight || 1280;
+  // اتجاه الفيديو يتبع اتجاه الشاشة، ونقص فقط الزائد بدون تكبير الصورة
+  const target = innerHeight >= innerWidth ? 9/16 : 16/9;
+  let sw = vw, sh = vh;
+  if (vw/vh > target) sw = vh*target; else sh = vw/target;
+  const sc = Math.min(1, 1280 / Math.max(sw, sh));
+  W = Math.round(sw*sc/2)*2; H = Math.round(sh*sc/2)*2;
+  const cv = $('stage'); cv.width = W; cv.height = H;
+  await buildOverlay();
+}
 
 function startRender(){
   stopRender();
@@ -328,7 +350,7 @@ function startRender(){
       ctx.drawImage(v, (W-dw)/2, (H-dh)/2, dw, dh);
       ctx.restore();
     } else { ctx.fillStyle = '#000'; ctx.fillRect(0,0,W,H); }
-    if (overlay) ctx.drawImage(overlay, 0, 0);
+    if (overlay) ctx.drawImage(overlay, 0, 0, W, H);
     rafId = requestAnimationFrame(draw);
   };
   draw();
@@ -344,7 +366,11 @@ document.querySelector('.bg-deco').textContent = CONFIG.GROOM_SHORT;
 if (IS_ADMIN) show('admin');
 
 function pickMime(){
-  const types = ['video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp8,opus','video/webm'];
+  // نفضّل MP4 بصوت AAC لأنه يشتغل على كل الجوالات بعد التحميل
+  const types = ['video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4;codecs=avc1,mp4a.40.2',
+                 'video/mp4;codecs="avc3.42E01E,mp4a.40.2"',
+                 // إذا لم يتوفر AAC: WebM أفضل من MP4 بصوت Opus (يشتغل في معرض أندرويد)
+                 'video/webm;codecs=vp8,opus','video/webm','video/mp4'];
   for (const t of types) if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
   return '';
 }
@@ -354,12 +380,13 @@ async function openCamera(){
   try{
     if (!stream || !stream.active){
       stream = await navigator.mediaDevices.getUserMedia({
-        video:{ facingMode:'user', width:{ideal:720}, height:{ideal:1280} },
+        video:{ facingMode:'user', width:{ideal:1920}, height:{ideal:1080}, frameRate:{ideal:30} },
         audio:{ echoCancellation:true, noiseSuppression:true }
       });
     }
     $('preview').srcObject = stream;
     await $('preview').play().catch(()=>{});
+    await fitStageToCamera();
     resetRecUI();
     show('cam');
     startRender();
@@ -395,7 +422,7 @@ function countdownThenRecord(){
 
 function startRec(){
   chunks = []; mimeType = pickMime();
-  const opts = { videoBitsPerSecond: CONFIG.VIDEO_BITRATE, audioBitsPerSecond: 96000 };
+  const opts = { videoBitsPerSecond: CONFIG.VIDEO_BITRATE, audioBitsPerSecond: 128000 };
   if (mimeType) opts.mimeType = mimeType;
   let recStream = stream;
   const cv = $('stage');
