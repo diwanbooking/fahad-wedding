@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#14110d">
 <title>سجّل تهنئتك للعريس</title>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js';document.head.appendChild(s)"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
 <style>
   /* ============ الإعدادات اللونية ============ */
   :root{
@@ -181,7 +181,17 @@ const CONFIG = {
 };
 /* ========================================================= */
 
-const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+// عرض أي خطأ على الشاشة للتشخيص
+window.addEventListener('error', e => { const el = document.getElementById('startErr'); if (el) el.textContent = 'خطأ: ' + e.message; });
+
+// الاتصال بـ Supabase عند الحاجة فقط (حتى لا تتعطل الصفحة لو تأخر تحميل المكتبة)
+let _sb = null;
+function getSB(){
+  if (_sb) return _sb;
+  if (!window.supabase || !window.supabase.createClient) throw new Error('مكتبة الاتصال لم تُحمّل بعد — تأكد من الإنترنت');
+  _sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+  return _sb;
+}
 const params = new URLSearchParams(location.search);
 const IS_KIOSK = params.has('kiosk');   // للشاشة في المدخل: index.html?kiosk
 const IS_ADMIN = params.has('admin');   // لصفحة العريس:    index.html?admin
@@ -333,10 +343,10 @@ async function sendVideo(){
 async function uploadItem(item){
   const ext = item.type.includes('mp4') ? 'mp4' : 'webm';
   const path = `${item.id}.${ext}`;
-  const up = await sb.storage.from(CONFIG.BUCKET).upload(path, item.blob, { contentType: item.type, upsert: false });
+  const up = await getSB().storage.from(CONFIG.BUCKET).upload(path, item.blob, { contentType: item.type, upsert: false });
   // إذا كان الملف مرفوعاً سابقاً (إعادة محاولة) نكمل عادي
   if (up.error && !/exist|duplicate/i.test(up.error.message || '')) throw up.error;
-  const ins = await sb.from('greetings').insert({ id: item.id, name: item.name, path });
+  const ins = await getSB().from('greetings').insert({ id: item.id, name: item.name, path });
   if (ins.error && ins.error.code !== '23505') throw ins.error; // 23505 = مكرر (رفعت سابقاً)
 }
 
@@ -395,13 +405,13 @@ async function adminLogin(){
 $('adminPass').addEventListener('keydown', e => { if (e.key === 'Enter') adminLogin(); });
 
 async function loadGreetings(){
-  const { data, error } = await sb.rpc('list_greetings', { p: adminPassword });
+  const { data, error } = await getSB().rpc('list_greetings', { p: adminPassword });
   if (error){ $('adminErr').textContent = 'خطأ في الاتصال: ' + error.message; return false; }
   if (!data || (data.length === 0 && !(await checkPass()))){ $('adminErr').textContent = 'الرقم السري غير صحيح'; return false; }
   greetings = data;
   $('count').textContent = data.length;
   $('grid').innerHTML = data.map((g, i) => {
-    const url = sb.storage.from(CONFIG.BUCKET).getPublicUrl(g.path).data.publicUrl;
+    const url = getSB().storage.from(CONFIG.BUCKET).getPublicUrl(g.path).data.publicUrl;
     const d = new Date(g.created_at);
     const when = d.toLocaleString('ar-SA', { hour:'numeric', minute:'2-digit', day:'numeric', month:'short' });
     return `<div class="card">
@@ -414,14 +424,14 @@ async function loadGreetings(){
   return true;
 }
 async function checkPass(){
-  const { data } = await sb.rpc('check_pass', { p: adminPassword });
+  const { data } = await getSB().rpc('check_pass', { p: adminPassword });
   return data === true;
 }
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 async function downloadOne(i){
   const g = greetings[i];
-  const url = sb.storage.from(CONFIG.BUCKET).getPublicUrl(g.path).data.publicUrl;
+  const url = getSB().storage.from(CONFIG.BUCKET).getPublicUrl(g.path).data.publicUrl;
   const blob = await (await fetch(url)).blob();
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
