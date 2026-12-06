@@ -36,19 +36,19 @@
            font-size:52vh;line-height:1;display:flex;align-items:flex-end;justify-content:flex-start;overflow:hidden;z-index:0}
   .screen > *{position:relative;z-index:1}
 
-  /* ============ شاشة البداية ============ */
-  #start{justify-content:center;gap:0;overflow-y:auto;padding-top:max(14px,env(safe-area-inset-top))}
-  .families{font-family:'Aref Ruqaa',serif;font-size:clamp(28px,4.6vh,52px);color:var(--gray);line-height:1.6}
-  .arch{position:relative;height:clamp(200px,34vh,470px);aspect-ratio:4/5;margin:1vh 0 2.2vh}
-  .arch::before{content:"";position:absolute;inset:-9px;border:1.5px solid var(--bronze);border-radius:999px 999px 6px 6px}
-  .arch .img{position:absolute;inset:0;border-radius:999px 999px 4px 4px;overflow:hidden;
-     background:50% 28%/150% auto no-repeat;box-shadow:0 10px 30px rgba(95,98,97,.25)}
-  .lead{font-family:'Aref Ruqaa',serif;color:var(--bronze);font-size:clamp(36px,6vh,70px);line-height:1.5;white-space:nowrap}
-  .groom-line{display:flex;align-items:baseline;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:.2vh}
-  .groom-line small{font-size:clamp(14px,2vh,18px);color:var(--gray-soft)}
-  .groom-line b{font-family:'Amiri',serif;font-weight:700;color:var(--gray);font-size:clamp(24px,3.6vh,40px);line-height:1.4}
-  .date-box{background:var(--gray);color:#fff;padding:7px 26px;margin-top:1.4vh;font-size:clamp(15px,2.2vh,19px);font-weight:500}
-  .dua{font-family:'Amiri',serif;color:var(--bronze);font-size:clamp(16px,2.4vh,24px);margin-top:1.2vh;line-height:1.6}
+  /* ============ شاشة البداية (التصميم الأول + الصورة) ============ */
+  #start{justify-content:space-evenly;overflow-y:auto}
+  .families{font-family:'Aref Ruqaa',serif;font-size:clamp(30px,5.2vh,60px);color:var(--gray);line-height:1.5}
+  .frame{border:1.5px solid var(--bronze);width:min(500px,86vw);padding:2.6vh 16px 0;position:relative;margin-top:2.4vh}
+  .avatar{width:clamp(92px,15vh,190px);height:clamp(92px,15vh,190px);border-radius:50%;margin:-9.5vh auto 0;
+          border:4px solid var(--beige);outline:1.5px solid var(--bronze);
+          background:var(--beige2) 50% 30%/170% auto no-repeat;box-shadow:0 8px 22px rgba(95,98,97,.22)}
+  .frame .lead{font-family:'Aref Ruqaa',serif;color:var(--bronze);font-size:clamp(34px,min(7vh,12vw),80px);line-height:1.45;white-space:nowrap;margin-top:.6vh}
+  .frame .to{color:var(--gray-soft);font-size:clamp(14px,2vh,19px)}
+  .frame .groom{font-family:'Aref Ruqaa',serif;color:var(--gray);font-size:clamp(22px,min(4.6vh,7vw),52px);line-height:1.55;white-space:nowrap}
+  .date-box{background:var(--gray);color:#fff;width:min(300px,64vw);margin:1.6vh auto 0;padding:1.3vh 10px;position:relative;top:2.4vh;
+            font-size:clamp(15px,2.2vh,20px);font-weight:500}
+  .dua{font-family:'Aref Ruqaa',serif;color:var(--bronze);font-size:clamp(15px,min(2.8vh,4.3vw),28px);margin-top:4vh;white-space:nowrap;line-height:1.6}
   .form{display:flex;flex-direction:column;align-items:center;gap:1vh;margin-top:1.6vh;width:100%}
   input.name{width:min(400px,86vw);padding:clamp(10px,1.5vh,14px) 18px;border-radius:999px;border:1.5px solid #cfc7b9;
        background:var(--white);color:var(--gray);font-family:inherit;font-size:18px;text-align:center;outline:none}
@@ -127,11 +127,17 @@
 <!-- ============ 1) شاشة البداية ============ -->
 <section id="start" class="screen active">
   <div class="families" id="families"></div>
-  <div class="arch"><div class="img"></div></div>
-  <div class="lead">سجّل تهنئتك</div>
-  <div class="groom-line"><small>للعريس</small><b id="groomName"></b></div>
-  <div class="date-box" id="dateTxt"></div>
+
+  <div class="frame" style="margin-top:9vh">
+    <div class="avatar" id="avatar"></div>
+    <div class="lead">سجّل تهنئتك</div>
+    <div class="to">للعريس</div>
+    <div class="groom" id="groomName"></div>
+    <div class="date-box" id="dateTxt"></div>
+  </div>
+
   <div class="dua">بارك الله لهما وبارك عليهما وجمع بينهما في خير</div>
+
   <div class="form">
     <input class="name" id="guestName" placeholder="اسمك (اختياري)" maxlength="40" autocomplete="off">
     <button class="shutter" onclick="openCamera()" aria-label="ابدأ التسجيل"><span></span></button>
@@ -247,7 +253,6 @@ const IS_ADMIN = params.has('admin');   // لصفحة العريس:    ?admin
 let stream = null, recorder = null, chunks = [], recordedBlob = null, mimeType = '';
 let recTimer = null, recStart = 0, isRecording = false, resetTimer = null;
 
-const $ = id => document.getElementById(id);
 function show(id){
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   $(id).classList.add('active');
@@ -255,7 +260,8 @@ function show(id){
 
 /* ---------- صورة العريس ---------- */
 const GROOM_IMG = 'groom.jpg';   // ارفع الصورة بهذا الاسم بجانب index.html
-document.querySelector('.arch .img').style.backgroundImage = 'url(' + GROOM_IMG + ')';
+const $ = id => document.getElementById(id);
+$('avatar').style.backgroundImage = 'url(' + GROOM_IMG + ')';
 
 /* ---------- فلتر الكاميرا (يظهر ويُسجَّل مع الفيديو) ---------- */
 let W = 720, H = 1280;          // تتغير حسب دقة الكاميرا الفعلية
