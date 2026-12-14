@@ -72,6 +72,43 @@
            box-shadow:0 8px 22px rgba(192,72,63,.28);transition:transform .15s}
   .shutter span{display:block;width:100%;height:100%;border-radius:50%;background:var(--red)}
   .shutter:active{transform:scale(.92)}
+  /* خيار الفيديو أو الصوت */
+  .choices{display:flex;gap:clamp(26px,9vw,56px);justify-content:center;align-items:flex-start}
+  .choice{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .choice .lbl{font-size:13px;color:var(--gray-soft)}
+  .mic-btn{width:84px;height:84px;border-radius:50%;border:5px solid var(--gray);background:var(--white);padding:5px;cursor:pointer;
+           box-shadow:0 8px 22px rgba(168,134,90,.28);transition:transform .15s}
+  .mic-btn span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:var(--bronze)}
+  .mic-btn svg{width:30px;height:30px;fill:#fff}
+  .mic-btn:active{transform:scale(.92)}
+
+  /* ============ شاشة التسجيل الصوتي ============ */
+  #audio,#areview{gap:2vh}
+  .a-title{font-family:'Aref Ruqaa',serif;color:var(--bronze);font-size:clamp(36px,min(6.5vh,11vw),70px);line-height:1.4}
+  .a-sub{color:var(--gray);font-size:clamp(16px,2.4vh,22px)}
+  .a-avatar-wrap{position:relative;width:clamp(150px,26vh,280px);height:clamp(150px,26vh,280px);margin:2vh 0}
+  .a-ring{position:absolute;inset:-14px;border-radius:50%;border:3px solid var(--bronze);opacity:.35;transition:transform .08s,opacity .2s}
+  .a-avatar{position:absolute;inset:0;border-radius:50%;border:4px solid var(--beige);outline:1.5px solid var(--bronze);
+            background:var(--beige2) 50% 30%/170% auto no-repeat;box-shadow:0 8px 22px rgba(95,98,97,.22)}
+  .a-timer{font-size:22px;font-weight:600;color:var(--gray);min-height:30px;display:flex;align-items:center;gap:8px}
+  .a-timer .dot{width:11px;height:11px;border-radius:50%;background:var(--red);animation:blink 1s infinite;display:none}
+  .a-bar{width:min(360px,70vw);height:5px;background:#d6cfc2;border-radius:9px;overflow:hidden}
+  .a-bar i{display:block;height:100%;width:0;background:var(--bronze)}
+  .a-rec{width:92px;height:92px;border-radius:50%;border:5px solid var(--gray);background:var(--white);padding:6px;cursor:pointer}
+  .a-rec span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:var(--bronze);transition:all .2s}
+  .a-rec svg{width:32px;height:32px;fill:#fff}
+  .a-rec.recording span{background:var(--red);border-radius:12px;transform:scale(.55)}
+  .a-rec.recording svg{display:none}
+  .close-x.light{background:rgba(95,98,97,.15);color:var(--gray)}
+  #aplayback{width:min(380px,84vw)}
+
+  /* بطاقة الصوت في صفحة العريس */
+  .card .audio-face{aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+         background:var(--beige2);padding:14px}
+  .card .audio-face .ic{width:86px;height:86px;border-radius:50%;background:var(--bronze);display:flex;align-items:center;justify-content:center}
+  .card .audio-face .ic svg{width:38px;height:38px;fill:#fff}
+  .card .audio-face .t{font-family:'Aref Ruqaa';color:var(--bronze);font-size:24px}
+  .card .audio-face audio{width:100%}
   .cam-ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;
           padding:max(22px,env(safe-area-inset-top)) 22px calc(9vh + env(safe-area-inset-bottom));
           background:linear-gradient(to bottom,rgba(0,0,0,.5),transparent 22%,transparent 68%,rgba(0,0,0,.7))}
@@ -140,8 +177,17 @@
 
   <div class="form">
     <input class="name" id="guestName" placeholder="اسمك (اختياري)" maxlength="40" autocomplete="off">
-    <button class="shutter" onclick="openCamera()" aria-label="ابدأ التسجيل"><span></span></button>
-    <div class="note">اضغط لتسجيل تهنئتك · 30 ثانية</div>
+    <div class="choices">
+      <div class="choice">
+        <button class="shutter" onclick="openCamera()" aria-label="تهنئة فيديو"><span></span></button>
+        <div class="lbl">فيديو</div>
+      </div>
+      <div class="choice">
+        <button class="mic-btn" onclick="openMic()" aria-label="تهنئة صوتية"><span><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></span></button>
+        <div class="lbl">صوت فقط</div>
+      </div>
+    </div>
+    <div class="note">اختر طريقة تهنئتك</div>
     <div class="err" id="startErr"></div>
   </div>
 </section>
@@ -168,9 +214,32 @@
   <video id="playback" playsinline controls></video>
   <div class="review-ui">
     <div class="row">
-      <button class="btn btn-bronze" onclick="sendVideo()">إرسال التهنئة ✓</button>
+      <button class="btn btn-bronze" onclick="sendGreeting()">إرسال التهنئة ✓</button>
       <button class="btn btn-ghost" style="color:#fff;border-color:#fff" onclick="retake()">إعادة التسجيل</button>
     </div>
+  </div>
+</section>
+
+<!-- ============ 3ب) التسجيل الصوتي ============ -->
+<section id="audio" class="screen">
+  <button class="close-x light" onclick="cancelAudio()">✕</button>
+  <div class="a-title">تهنئة صوتية</div>
+  <div class="a-sub" id="aSub"></div>
+  <div class="a-avatar-wrap"><div class="a-ring" id="aRing"></div><div class="a-avatar" id="aAvatar"></div></div>
+  <div class="a-timer"><span class="dot" id="aDot"></span><span id="aTimer"></span></div>
+  <div class="a-bar"><i id="aBar"></i></div>
+  <button class="a-rec" id="aRecBtn" onclick="toggleAudio()"><span><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></span></button>
+  <div class="note" id="aHint">اضغط وابدأ الكلام</div>
+</section>
+
+<!-- ============ 3ج) مراجعة الصوت ============ -->
+<section id="areview" class="screen">
+  <div class="a-title">استمع لتهنئتك</div>
+  <div class="a-avatar-wrap" style="width:clamp(120px,20vh,220px);height:clamp(120px,20vh,220px)"><div class="a-avatar" id="aAvatar2"></div></div>
+  <audio id="aplayback" controls></audio>
+  <div class="row" style="margin-top:2vh">
+    <button class="btn btn-bronze" onclick="sendGreeting()">إرسال التهنئة ✓</button>
+    <button class="btn btn-ghost" onclick="retakeAudio()">إعادة التسجيل</button>
   </div>
 </section>
 
@@ -229,7 +298,8 @@ const CONFIG = {
   SUPABASE_URL: 'https://imgqhbuqgyixxlbgkrfo.supabase.co',
   SUPABASE_KEY: 'sb_publishable_NyFTZ4mBI1-n4tuUowJ84A_38wMqXhB',
   BUCKET:       'greetings',
-  MAX_SECONDS:  30,
+  MAX_SECONDS:  30,                          // مدة الفيديو
+  AUDIO_MAX_SECONDS: 60,                     // مدة التسجيل الصوتي
   VIDEO_BITRATE: 1800000,                    // ~7MB لكل 30 ثانية
   AUTO_RESET_SECONDS: 8                      // العودة التلقائية لشاشة البداية
 };
@@ -250,7 +320,7 @@ const params = new URLSearchParams(location.search);
 const IS_KIOSK = params.has('kiosk');   // للشاشة في المدخل: ?kiosk
 const IS_ADMIN = params.has('admin');   // لصفحة العريس:    ?admin
 
-let stream = null, recorder = null, chunks = [], recordedBlob = null, mimeType = '';
+let stream = null, recorder = null, chunks = [], recordedBlob = null, mimeType = '', recordedKind = 'video';
 let recTimer = null, recStart = 0, isRecording = false, resetTimer = null;
 
 function show(id){
@@ -261,7 +331,7 @@ function show(id){
 /* ---------- صورة العريس ---------- */
 const GROOM_IMG = 'groom.jpg';   // ارفع الصورة بهذا الاسم بجانب index.html
 const $ = id => document.getElementById(id);
-$('avatar').style.backgroundImage = 'url(' + GROOM_IMG + ')';
+['avatar','aAvatar','aAvatar2'].forEach(id => $(id).style.backgroundImage = 'url(' + GROOM_IMG + ')');
 
 /* ---------- فلتر الكاميرا (يظهر ويُسجَّل مع الفيديو) ---------- */
 let W = 720, H = 1280;          // تتغير حسب دقة الكاميرا الفعلية
@@ -463,6 +533,7 @@ function stopRec(){
 }
 
 function onRecStop(){
+  recordedKind = 'video';
   stopRender();
   recordedBlob = new Blob(chunks, { type: mimeType.split(';')[0] });
   const pb = $('playback');
@@ -483,14 +554,15 @@ function cancelAll(){
 }
 
 /* ---------- الإرسال ---------- */
-async function sendVideo(){
-  $('playback').pause();
+async function sendGreeting(){
+  $('playback').pause(); $('aplayback').pause();
   show('sending');
   const item = {
     id: (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16))),
     name: $('guestName').value.trim() || null,
     blob: recordedBlob,
     type: recordedBlob.type,
+    kind: recordedKind,
     created: Date.now()
   };
   try{
@@ -508,8 +580,10 @@ async function sendVideo(){
 }
 
 async function uploadItem(item){
-  const ext = item.type.includes('mp4') ? 'mp4' : 'webm';
-  const path = `${item.id}.${ext}`;
+  const isAudio = item.kind === 'audio';
+  const ext = isAudio ? (item.type.includes('mp4') ? 'm4a' : (item.type.includes('ogg') ? 'ogg' : 'webm'))
+                      : (item.type.includes('mp4') ? 'mp4' : 'webm');
+  const path = `${isAudio ? 'audio-' : ''}${item.id}.${ext}`;
   const up = await getSB().storage.from(CONFIG.BUCKET).upload(path, item.blob, { contentType: item.type, upsert: false });
   if (up.error && !/exist|duplicate/i.test(up.error.message || '')) throw up.error;
   const ins = await getSB().from('greetings').insert({ id: item.id, name: item.name, path });
@@ -525,8 +599,115 @@ function resetToStart(){
   clearTimeout(resetTimer);
   $('guestName').value = '';
   recordedBlob = null;
+  stopAudioStream();
   if (!IS_KIOSK) stopStream();
   show('start');
+}
+
+/* ---------- التسجيل الصوتي ---------- */
+let aStream = null, aRecorder = null, aChunks = [], aRecording = false, aStart = 0, aTimerId = null;
+let aCtx = null, aAnalyser = null, aLevelRaf = null;
+
+function pickAudioMime(){
+  // AAC أولاً، وإلا WebM (MP4 بصوت Opus لا يشتغل في معرض سامسونج)
+  const types = ['audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/mp4'];
+  for (const t of types) if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
+  return '';
+}
+
+async function openMic(){
+  $('startErr').textContent = '';
+  try{
+    if (!aStream || !aStream.active)
+      aStream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
+  }catch(e){
+    $('startErr').textContent = 'تعذّر فتح المايك — تأكد من السماح بالمايك من إعدادات المتصفح';
+    return;
+  }
+  $('aSub').textContent = 'للعريس ' + CONFIG.GROOM_NAME;
+  resetAudioUI();
+  show('audio');
+  startLevelMeter();
+}
+
+function resetAudioUI(){
+  aRecording = false;
+  $('aRecBtn').classList.remove('recording');
+  $('aDot').style.display = 'none';
+  $('aTimer').textContent = '';
+  $('aBar').style.width = '0';
+  $('aHint').textContent = 'اضغط وابدأ الكلام · حتى ' + CONFIG.AUDIO_MAX_SECONDS + ' ثانية';
+}
+
+function startLevelMeter(){
+  try{
+    aCtx = aCtx || new (window.AudioContext || window.webkitAudioContext)();
+    aCtx.resume && aCtx.resume();
+    const src = aCtx.createMediaStreamSource(aStream);
+    aAnalyser = aCtx.createAnalyser(); aAnalyser.fftSize = 512;
+    src.connect(aAnalyser);
+    const data = new Uint8Array(aAnalyser.fftSize);
+    const loop = () => {
+      aAnalyser.getByteTimeDomainData(data);
+      let sum = 0; for (let i = 0; i < data.length; i++){ const v = (data[i]-128)/128; sum += v*v; }
+      const lvl = Math.min(1, Math.sqrt(sum/data.length) * 4);
+      $('aRing').style.transform = `scale(${1 + lvl*0.18})`;
+      $('aRing').style.opacity = .3 + lvl*.7;
+      aLevelRaf = requestAnimationFrame(loop);
+    };
+    loop();
+  }catch(e){}
+}
+function stopLevelMeter(){ if (aLevelRaf) cancelAnimationFrame(aLevelRaf); aLevelRaf = null; }
+
+function toggleAudio(){ aRecording ? stopAudio() : startAudio(); }
+
+function startAudio(){
+  aChunks = [];
+  const mt = pickAudioMime();
+  try { aRecorder = new MediaRecorder(aStream, mt ? { mimeType: mt, audioBitsPerSecond: 128000 } : {}); }
+  catch(e){ aRecorder = new MediaRecorder(aStream); }
+  aRecorder.ondataavailable = e => { if (e.data && e.data.size) aChunks.push(e.data); };
+  aRecorder.onstop = onAudioStop;
+  aRecorder.start(1000);
+  aRecording = true; aStart = Date.now();
+  $('aRecBtn').classList.add('recording');
+  $('aDot').style.display = 'inline-block';
+  $('aHint').textContent = 'اضغط للإيقاف';
+  aTick(); aTimerId = setInterval(aTick, 200);
+}
+function aTick(){
+  const el = (Date.now() - aStart) / 1000, max = CONFIG.AUDIO_MAX_SECONDS;
+  const left = Math.max(0, Math.ceil(max - el));
+  $('aTimer').textContent = Math.floor(left/60) + ':' + String(left%60).padStart(2,'0');
+  $('aBar').style.width = Math.min(100, el/max*100) + '%';
+  if (el >= max) stopAudio();
+}
+function stopAudio(){
+  if (!aRecording) return;
+  if (Date.now() - aStart < 1500) return;
+  aRecording = false; clearInterval(aTimerId);
+  aRecorder.stop();
+}
+function onAudioStop(){
+  stopLevelMeter();
+  const type = (aRecorder.mimeType || pickAudioMime() || 'audio/webm').split(';')[0];
+  recordedBlob = new Blob(aChunks, { type });
+  recordedKind = 'audio';
+  $('aplayback').src = URL.createObjectURL(recordedBlob);
+  show('areview');
+}
+function retakeAudio(){
+  $('aplayback').pause();
+  resetAudioUI(); show('audio'); startLevelMeter();
+}
+function cancelAudio(){
+  if (aRecording){ aRecording = false; clearInterval(aTimerId); aRecorder.onstop = null; aRecorder.stop(); }
+  resetToStart();
+}
+function stopAudioStream(){
+  stopLevelMeter();
+  if (aStream){ aStream.getTracks().forEach(t => t.stop()); aStream = null; }
 }
 
 /* ---------- طابور بدون إنترنت (IndexedDB) ---------- */
@@ -594,7 +775,10 @@ async function loadGreetings(){
     const d = new Date(g.created_at);
     const when = d.toLocaleString('ar-SA-u-ca-gregory', { hour:'numeric', minute:'2-digit', day:'numeric', month:'short' });
     return `<div class="card">
-      <video src="${publicUrl(g.path)}#t=0.1" controls playsinline preload="metadata"></video>
+      ${isAudioPath(g.path)
+        ? `<div class="audio-face"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></div><div class="t">تهنئة صوتية</div>
+             <audio src="${publicUrl(g.path)}" controls preload="metadata"></audio></div>`
+        : `<video src="${publicUrl(g.path)}#t=0.1" controls playsinline preload="metadata"></video>`}
       <div class="meta">
         <div><div class="who">${esc(g.name || 'ضيف')}</div><div class="when">${when}</div></div>
         <div class="acts">
@@ -604,6 +788,7 @@ async function loadGreetings(){
       </div></div>`;
   }).join('') || '<p class="sub">لا توجد تهاني بعد</p>';
 }
+function isAudioPath(p){ return /^audio-/.test(p) || /\.(m4a|ogg)$/.test(p); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 async function deleteOne(i){
