@@ -174,7 +174,7 @@
     <div class="form">
       <input class="name" id="guestName" placeholder="اكتب اسمك (اختياري)" maxlength="40" autocomplete="off">
       <button class="shutter" onclick="openCamera()" aria-label="ابدأ التسجيل"><span></span></button>
-      <div class="note">اضغط لتسجيل تهنئة مصوّرة · 30 ثانية</div>
+      <div class="note">اضغط لتسجيل تهنئة مصوّرة · 20 ثانية</div>
       <div class="err" id="startErr"></div>
     </div>
   </div>
@@ -190,7 +190,7 @@
   <div class="cam-ui">
     <div></div>
     <div style="display:flex;flex-direction:column;align-items:center">
-      <div class="timer" id="timer"><span class="dot"></span><span id="timerTxt">0:30</span></div>
+      <div class="timer" id="timer"><span class="dot"></span><span id="timerTxt">0:20</span></div>
       <div class="bar" id="bar"><i id="barFill"></i></div>
       <button class="rec-btn" id="recBtn" onclick="toggleRec()"><span></span></button>
       <div class="hint" id="recHint">اضغط للبدء</div>
@@ -265,8 +265,8 @@ const CONFIG = {
   SUPABASE_URL: 'https://imgqhbuqgyixxlbgkrfo.supabase.co',
   SUPABASE_KEY: 'sb_publishable_NyFTZ4mBI1-n4tuUowJ84A_38wMqXhB',
   BUCKET:       'greetings',
-  MAX_SECONDS:  30,                          // مدة الفيديو
-  VIDEO_BITRATE: 1800000,                    // ~7MB لكل 30 ثانية
+  MAX_SECONDS:  20,                          // مدة الفيديو
+  VIDEO_BITRATE: 1800000,                    // ~5MB لكل 20 ثانية
   AUTO_RESET_SECONDS: 8                      // العودة التلقائية لشاشة البداية
 };
 /* ========================================================= */
